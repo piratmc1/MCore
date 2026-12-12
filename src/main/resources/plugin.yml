@@ -2,5 +2,5 @@ name: MCore
 version: '${version}'
 
 main: com.date44.mCore.MCore
-api-version: '26.2'
+api-version: '26.3'
 load: POSTWORLD
