@@ -14,6 +14,7 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.2.build.+")
     implementation("org.xerial:sqlite-jdbc:3.47.1.0")
+    implementation("net.dv8tion:JDA:5.3.2")
 }
 
 java {
@@ -29,6 +30,9 @@ tasks {
         val props = mapOf("version" to version)
         filesMatching("plugin.yml") { expand(props) }
     }
-    shadowJar { archiveClassifier.set("") }
+    shadowJar {
+        archiveClassifier.set("")
+        mergeServiceFiles()
+    }
     build { dependsOn(shadowJar) }
 }
