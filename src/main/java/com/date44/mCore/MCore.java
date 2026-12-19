@@ -4,6 +4,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -13,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.logging.Level;
 
 public final class MCore extends JavaPlugin {
     private static final String DATABASE_FILE_NAME = "mcore.db";
@@ -30,15 +32,17 @@ public final class MCore extends JavaPlugin {
             database = new Database(new File(getDataFolder(), DATABASE_FILE_NAME));
             getLogger().info("MCore enabled.");
         } catch (SQLException exception) {
-            getLogger().severe("Could not open shared SQLite database: " + exception.getMessage());
+            getLogger().log(Level.SEVERE, "Could not open shared SQLite database", exception);
             Bukkit.getPluginManager().disablePlugin(this);
         }
     }
 
     @Override
     public void onDisable() {
-        if (database != null) {
-            database.close();
+        Database currentDatabase = database;
+        database = null;
+        if (currentDatabase != null) {
+            currentDatabase.close();
         }
         instance = null;
     }
@@ -63,10 +67,12 @@ public final class MCore extends JavaPlugin {
 
     public static final class Permissions {
         public void register(Plugin owner, String... nodes) {
+            PluginManager pluginManager = Bukkit.getPluginManager();
             for (String node : nodes) {
-                if (Bukkit.getPluginManager().getPermission(node) == null) {
-                    Bukkit.getPluginManager().addPermission(new Permission(node));
+                if (pluginManager.getPermission(node) != null) {
+                    continue;
                 }
+                pluginManager.addPermission(new Permission(node));
             }
         }
 
@@ -85,7 +91,10 @@ public final class MCore extends JavaPlugin {
 
         private static void ensureParentDirectoryExists(File file) throws SQLException {
             File parentDirectory = file.getParentFile();
-            if (!parentDirectory.exists() && !parentDirectory.mkdirs()) {
+            if (parentDirectory == null || parentDirectory.exists()) {
+                return;
+            }
+            if (!parentDirectory.mkdirs()) {
                 throw new SQLException("Could not create MCore data directory");
             }
         }
@@ -117,8 +126,10 @@ public final class MCore extends JavaPlugin {
             try {
                 connection.close();
             } catch (SQLException exception) {
-                Bukkit.getLogger().warning(
-                        "Could not close MCore SQLite database: " + exception.getMessage());
+                Bukkit.getLogger().log(
+                        Level.WARNING,
+                        "Could not close MCore SQLite database",
+                        exception);
             }
         }
     }
