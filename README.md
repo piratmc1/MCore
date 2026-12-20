@@ -9,17 +9,52 @@ MCore also provides JDA 5.3.2 to dependent plugins. JDA and its runtime dependen
 - **Shared SQLite Database** — A single synchronized database at `plugins/MCore/mcore.db`.
 - **Simple Database API** — `execute`, `update`, and `query` helpers with prepared statement binders and result handlers.
 - **Permission Management** — Registers permission nodes and checks player permissions.
+- **Shared Localization** — One set of translation files in `plugins/MCore/lang/` serves every PiratMC plugin. Each player can choose a personal language with `/language`.
 - **Bundled Libraries** — Includes `sqlite-jdbc` 3.47.1.0 and JDA 5.3.2 in the shadow JAR.
-- **No Configuration Required** — The database is created automatically on first start.
 
 ## Requirements
 
 - Paper server compatible with plugin API `26.3`.
 - Java 25.
 
+## Permissions
+
+| Permission | Description |
+|---|---|
+| `mcore.language` | Allows viewing and changing the player's language. Enabled for all players by default. |
+| `mcore.language.others` | Allows changing the language of another online player with `/language <code> <player>`. Operators only by default. |
+
+## Commands
+
+| Command | Description | Permission |
+|---|---|---|
+| `/language` | Shows the player's current language. | `mcore.language` |
+| `/language list` | Lists available language codes and names. | `mcore.language` |
+| `/language <code>` | Sets the player's personal language. | `mcore.language` |
+| `/language <code> <player>` | Sets another online player's language. | `mcore.language.others` |
+
+The command alias is `/lang`.
+
 ## Configuration
 
-MCore has no configuration file. On startup it creates the shared SQLite database at `plugins/MCore/mcore.db`. Dependent plugins store their tables in this database through `MCore.database()`.
+On first start MCore creates `plugins/MCore/config.yml`:
+
+```yaml
+default-language: en
+```
+
+`default-language` is used for console messages and for players who have not chosen a personal language. Player choices are stored in the shared database.
+
+Translations are stored in `plugins/MCore/lang/<code>.yml`. MCore ships `lang/en.yml` and `lang/ru.yml`; additional files are loaded automatically. Every file is shared by all PiratMC plugins and uses one section per plugin:
+
+```yaml
+name: English
+smclass:
+  prefix: "&7>>>>> &r"
+  class-selected: "&aYou are now a &f%class%&a."
+```
+
+Missing keys fall back to `default-language` and then to English. Optional per-plugin `messages` sections in plugin configs still override shared keys for backward compatibility. Plugins use the shared `PluginMessages` API via `core.localization().forPlugin(namespace, config)`; see [`docs/localization.md`](docs/localization.md) for the localization rules and the guide for new plugins.
 
 ## API
 
@@ -39,6 +74,10 @@ core.database().query("SELECT id FROM example", statement -> {
         long id = results.getLong("id");
     }
 });
+
+PluginMessages messages = core.localization().forPlugin("example", getConfig());
+messages.send(player, "no-permission");
+String language = core.localization().languageOf(player);
 ```
 
 ## Compatibility
@@ -46,12 +85,13 @@ core.database().query("SELECT id FROM example", statement -> {
 - Minecraft server software: Paper
 - Platform: Bukkit / Paper plugin API
 - Storage: SQLite
+- Localization: shared language files `plugins/MCore/lang/<code>.yml`
 - Bundled runtime libraries: `sqlite-jdbc` 3.47.1.0, JDA 5.3.2
 - Developed primarily for the Minecraft and Paper version used by the PiratMC server. Compatibility with other versions is not guaranteed.
 
 ## Purpose
 
-MCore exists to keep PiratMC plugins consistent: they share one database, one permission layer, and common runtime dependencies instead of bundling duplicate drivers and libraries.
+MCore exists to keep PiratMC plugins consistent: they share one database, one permission layer, one localization layer, and common runtime dependencies instead of bundling duplicate drivers and libraries.
 
 ## Build
 

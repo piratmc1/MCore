@@ -1,6 +1,7 @@
 package com.date44.mCore;
 
 import org.bukkit.Bukkit;
+import org.bukkit.command.PluginCommand;
 import org.bukkit.entity.Player;
 import org.bukkit.permissions.Permission;
 import org.bukkit.plugin.Plugin;
@@ -24,21 +25,40 @@ public final class MCore extends JavaPlugin {
 
     private final Permissions permissions = new Permissions();
     private Database database;
+    private Localization localization;
 
     @Override
     public void onEnable() {
         instance = this;
+        saveDefaultConfig();
         try {
             database = new Database(new File(getDataFolder(), DATABASE_FILE_NAME));
+            localization = new Localization(this, database);
+            registerLanguageCommand();
             getLogger().info("MCore enabled.");
         } catch (SQLException exception) {
-            getLogger().log(Level.SEVERE, "Could not open shared SQLite database", exception);
+            getLogger().log(
+                    Level.SEVERE,
+                    "Could not initialize MCore storage or localization",
+                    exception);
             Bukkit.getPluginManager().disablePlugin(this);
         }
     }
 
+    private void registerLanguageCommand() {
+        PluginCommand command = getCommand("language");
+        if (command == null) {
+            getLogger().warning("Command 'language' is not defined in plugin.yml.");
+            return;
+        }
+        LanguageCommand executor = new LanguageCommand(localization, getLogger());
+        command.setExecutor(executor);
+        command.setTabCompleter(executor);
+    }
+
     @Override
     public void onDisable() {
+        localization = null;
         Database currentDatabase = database;
         database = null;
         if (currentDatabase != null) {
@@ -63,6 +83,13 @@ public final class MCore extends JavaPlugin {
             throw new IllegalStateException("MCore database is unavailable");
         }
         return database;
+    }
+
+    public Localization localization() {
+        if (localization == null) {
+            throw new IllegalStateException("MCore localization is unavailable");
+        }
+        return localization;
     }
 
     public static final class Permissions {

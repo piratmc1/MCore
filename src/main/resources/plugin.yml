@@ -4,3 +4,18 @@ version: '${version}'
 main: com.date44.mCore.MCore
 api-version: '26.3'
 load: POSTWORLD
+
+commands:
+  language:
+    description: Shows or changes the interface language
+    usage: /language <code> [player]
+    aliases:
+      - lang
+
+permissions:
+  mcore.language:
+    description: Allows viewing and changing the interface language
+    default: true
+  mcore.language.others:
+    description: Allows changing the interface language of other players
+    default: op

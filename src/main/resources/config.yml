@@ -1,0 +1,4 @@
+# Language used for console messages and for players without a personal language.
+# Available languages are listed in plugins/MCore/lang/<code>.yml.
+# Players can change their personal language with /language <code>.
+default-language: en
