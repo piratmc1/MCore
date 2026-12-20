@@ -37,6 +37,7 @@ dmchat:
   join-discord: "**%player%** присоединился к серверу"
   leave-minecraft: "&8[&c-&8] &f%player% &7покинул сервер"
   leave-discord: "**%player%** покинул сервер"
+  tab-no-class: "&7Без класса"
 smclass:
   prefix: "&7>>>>> &r"
   no-permission: "&cУ вас нет прав на это действие."
