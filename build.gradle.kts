@@ -9,12 +9,19 @@ version = "1.0.0"
 repositories {
     mavenCentral()
     maven("https://repo.papermc.io/repository/maven-public/")
+    maven("https://repo.codemc.io/repository/maven-releases/")
 }
 
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.3.build.+")
     implementation("org.xerial:sqlite-jdbc:3.47.1.0")
     implementation("net.dv8tion:JDA:5.3.2")
+    implementation("com.github.retrooper:packetevents-spigot:2.15.1") {
+        // Adventure and Netty are provided by the Paper server at runtime.
+        exclude(group = "net.kyori")
+    }
+    // Paper does not ship adventure-nbt, which PacketEvents uses for registries.
+    implementation("net.kyori:adventure-nbt:5.2.0")
 }
 
 java {
@@ -32,6 +39,7 @@ tasks {
     }
     shadowJar {
         archiveClassifier.set("")
+        exclude("META-INF/*.SF", "META-INF/*.DSA", "META-INF/*.RSA")
         mergeServiceFiles()
     }
     build { dependsOn(shadowJar) }

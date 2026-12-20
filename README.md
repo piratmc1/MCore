@@ -2,7 +2,7 @@
 
 **MCore** is the shared core plugin for PiratMC plugins, providing a common SQLite database, permission management, and bundled runtime libraries.
 
-MCore also provides JDA 5.3.2 to dependent plugins. JDA and its runtime dependencies are bundled in the MCore JAR; plugins that use JDA should declare MCore as a hard dependency and use JDA as a compile-only dependency.
+MCore also provides JDA 5.3.2 and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.0) to dependent plugins. These libraries and their runtime dependencies are bundled in the MCore JAR; plugins that use them should declare MCore as a hard dependency and use the libraries as compile-only dependencies.
 
 ## Features
 
@@ -10,7 +10,7 @@ MCore also provides JDA 5.3.2 to dependent plugins. JDA and its runtime dependen
 - **Simple Database API** — `execute`, `update`, and `query` helpers with prepared statement binders and result handlers.
 - **Permission Management** — Registers permission nodes and checks player permissions.
 - **Shared Localization** — One set of translation files in `plugins/MCore/lang/` serves every PiratMC plugin. Each player can choose a personal language with `/language`.
-- **Bundled Libraries** — Includes `sqlite-jdbc` 3.47.1.0 and JDA 5.3.2 in the shadow JAR.
+- **Bundled Libraries** — Includes `sqlite-jdbc` 3.47.1.0, JDA 5.3.2, and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.0) in the shadow JAR.
 
 ## Requirements
 
@@ -86,7 +86,7 @@ String language = core.localization().languageOf(player);
 - Platform: Bukkit / Paper plugin API
 - Storage: SQLite
 - Localization: shared language files `plugins/MCore/lang/<code>.yml`
-- Bundled runtime libraries: `sqlite-jdbc` 3.47.1.0, JDA 5.3.2
+- Bundled runtime libraries: `sqlite-jdbc` 3.47.1.0, JDA 5.3.2, PacketEvents 2.15.1 (`adventure-nbt` 5.2.0)
 - Developed primarily for the Minecraft and Paper version used by the PiratMC server. Compatibility with other versions is not guaranteed.
 
 ## Purpose
@@ -103,7 +103,7 @@ cd MCore
 gradle build
 ```
 
-The shadow JAR is created at `build/libs/MCore-1.0.0.jar` and includes JDA and `sqlite-jdbc`. Dependent plugins declare `depend: [MCore]` and use JDA as a compile-only dependency.
+The shadow JAR is created at `build/libs/MCore-1.0.0.jar` and includes JDA, PacketEvents (with `adventure-nbt`), and `sqlite-jdbc`. Dependent plugins declare `depend: [MCore]` and use JDA or PacketEvents as compile-only dependencies.
 
 ## License
 
