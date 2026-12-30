@@ -15,6 +15,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.logging.Level;
 
 public final class MCore extends JavaPlugin {
@@ -24,6 +28,7 @@ public final class MCore extends JavaPlugin {
     private static MCore instance;
 
     private final Permissions permissions = new Permissions();
+    private final Services services = new Services();
     private Database database;
     private Localization localization;
 
@@ -58,6 +63,7 @@ public final class MCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        services.clear();
         localization = null;
         Database currentDatabase = database;
         database = null;
@@ -92,6 +98,14 @@ public final class MCore extends JavaPlugin {
         return localization;
     }
 
+    /**
+     * Returns the shared service registry used by plugins to expose optional
+     * APIs without depending on each other at runtime.
+     */
+    public Services services() {
+        return services;
+    }
+
     public static final class Permissions {
         public void register(Plugin owner, String... nodes) {
             PluginManager pluginManager = Bukkit.getPluginManager();
@@ -105,6 +119,53 @@ public final class MCore extends JavaPlugin {
 
         public boolean has(Player player, String node) {
             return player.hasPermission(node);
+        }
+    }
+
+    /**
+     * Thread-safe registry of plugin-provided services keyed by their public
+     * contract type. Services are optional: callers receive an empty result
+     * when the providing plugin is not installed or registered.
+     */
+    public static final class Services {
+        private final Map<Class<?>, Object> registered = new ConcurrentHashMap<>();
+
+        private Services() {
+        }
+
+        public <T> void register(Class<T> type, T service) {
+            Objects.requireNonNull(type, "type");
+            Objects.requireNonNull(service, "service");
+            if (!type.isInstance(service)) {
+                throw new IllegalArgumentException(
+                        "Service does not implement " + type.getName());
+            }
+            registered.put(type, service);
+        }
+
+        /**
+         * Removes the service only if it is still the same instance, so a
+         * reloaded provider does not remove a newer registration.
+         */
+        public <T> boolean unregister(Class<T> type, T service) {
+            if (type == null || service == null) {
+                return false;
+            }
+            return registered.remove(type, service);
+        }
+
+        public <T> Optional<T> get(Class<T> type) {
+            if (type == null) {
+                return Optional.empty();
+            }
+            Object service = registered.get(type);
+            return type.isInstance(service)
+                    ? Optional.of(type.cast(service))
+                    : Optional.empty();
+        }
+
+        private void clear() {
+            registered.clear();
         }
     }
 
