@@ -61,9 +61,9 @@ smclass:
     - "&f%class% &7(%id%)"
 ```
 
-Message keys are read from `<namespace>.<key>`; a section may define `prefix` (default `&7>>>>> &r`). Missing keys fall back to `default-language` and then to English. For the bundled `en` and `ru` files, keys missing from the file on disk are filled from the bundled JAR resource of the same language. Optional per-plugin `messages.<key>` / `messages.prefix` entries in plugin configs still override shared keys when a plugin passes its config to `PluginMessages`; see [`docs/configuration.md`](docs/configuration.md) for details.
+Message keys are read from `<namespace>.<key>`; a section may define `prefix` (default `&7>>>>> &r`). Missing keys fall back to `default-language` and then to English. For the bundled `en` and `ru` files, keys missing from the file on disk are filled from the bundled JAR resource of the same language. Optional per-plugin `messages.<key>` / `messages.prefix` entries in plugin configs still override shared keys when a plugin passes its config to `PluginMessages`.
 
-Plugins use the shared `PluginMessages` API via `core.localization().forPlugin(namespace)` or `core.localization().forPlugin(namespace, config)`; see [`docs/localization.md`](docs/localization.md) for the localization rules and the guide for new plugins.
+Plugins use the shared `PluginMessages` API via `core.localization().forPlugin(namespace)` or `core.localization().forPlugin(namespace, config)`.
 
 ## API
 
@@ -101,20 +101,11 @@ Optional<ExampleApi> api = core.services().get(ExampleApi.class);
 core.services().unregister(ExampleApi.class, service);
 ```
 
-Full API reference (Russian): [`docs/api.md`](docs/api.md). Usage examples: [`docs/examples.md`](docs/examples.md). Dependent plugins declare `depend: [MCore]` in `plugin.yml` and use the MCore JAR as a `compileOnly` dependency.
+Dependent plugins declare `depend: [MCore]` in `plugin.yml` and use the MCore JAR as a `compileOnly` dependency.
 
 ## Documentation
 
-Detailed project documentation (in Russian):
-
-- [`docs/architecture.md`](docs/architecture.md) — structure, components, lifecycle, threads, database schema, packaging.
-- [`docs/api.md`](docs/api.md) — public classes, method signatures, exceptions, service lifecycle, API limitations.
-- [`docs/configuration.md`](docs/configuration.md) — `config.yml`, `lang/*.yml`, fallback rules, `messages.*` overrides.
-- [`docs/features.md`](docs/features.md) — features, `/language`, services, user scenarios, limitations.
-- [`docs/examples.md`](docs/examples.md) — SQL, localization, service, and permission examples.
-- [`docs/localization.md`](docs/localization.md) — localization rules and checklist for new plugins.
-- [`docs/decisions.md`](docs/decisions.md) — architecture decisions and their rationale.
-- [`docs/progress.md`](docs/progress.md) — current development state and known limitations.
+Detailed documentation has not been published yet. It is planned to be published on the PiratMC website later.
 
 ## Compatibility
 
