@@ -33,7 +33,7 @@ import java.util.logging.Logger;
 
 /**
  * Small HTTP server exposing a JSON snapshot of server and plugin metrics.
- * The server binds to localhost by default and is consumed by MetricPirats.
+ * The server binds to localhost by default and is consumed by PMetric.
  */
 final class MetricsServer {
     private static final int SCHEMA_VERSION = 1;

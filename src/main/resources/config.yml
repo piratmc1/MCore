@@ -3,7 +3,26 @@
 # Players can change their personal language with /language <code>.
 default-language: en
 
-# JSON metrics endpoint consumed by MetricPirats.
+# Player reputation tracks. Each track is stored separately per player, so
+# multiple factions or other reputation types can be configured at once.
+reputation:
+  # Track used when a quest reward or API call does not specify a track id.
+  default-track: default
+  tracks:
+    default:
+      # Name shown in menus and messages; & color codes are supported.
+      display-name: "Reputation"
+      min: -1500
+      max: 1500
+      default: 0
+    # Add more tracks for factions, cities, guilds, and so on, for example:
+    # merchants:
+    #   display-name: "Merchants"
+    #   min: -1000
+    #   max: 1000
+    #   default: 0
+
+# JSON metrics endpoint consumed by PMetric.
 # Keep the host on 127.0.0.1 unless remote access is explicitly required.
 metrics:
   enabled: true

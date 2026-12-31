@@ -8,11 +8,12 @@ MCore also provides JDA 5.3.2 and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.
 
 - **Shared SQLite Database** — A single synchronized database at `plugins/MCore/mcore.db`.
 - **Simple Database API** — `execute`, `update`, and `query` helpers with prepared statement binders and result handlers.
+- **Player Reputation** — Configurable per-player reputation tracks (`core.reputation()`), for example for different factions. Each track has its own display name, bounds and default value in `config.yml`; values are stored separately per track, used by QDnpc quest rewards and displayed in the DMChat profile screen.
 - **Permission Management** — Registers permission nodes and checks player permissions.
 - **Plugin Service Registry** — Optional cross-plugin APIs can be registered by contract type and looked up without a hard dependency between plugins.
 - **Shared Localization** — One set of translation files in `plugins/MCore/lang/` serves every PiratMC plugin. Each player can choose a personal language with `/language`.
 - **Plugin Metrics** — A thread-safe `core.metrics()` registry for counters and gauges contributed by PiratMC plugins.
-- **HTTP Metrics Endpoint** — A built-in JSON endpoint (`GET /metrics`) on `127.0.0.1:8765` with optional bearer-token authentication, used by the `MetricPirats` aggregator and dashboards.
+- **HTTP Metrics Endpoint** — A built-in JSON endpoint (`GET /metrics`) on `127.0.0.1:8765` with optional bearer-token authentication, used by the `PMetric` aggregator and dashboards.
 - **Bundled Libraries** — Includes `sqlite-jdbc` 3.47.1.0, JDA 5.3.2, and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.0) in the shadow JAR.
 
 ## Requirements
@@ -48,7 +49,26 @@ On first start MCore creates `plugins/MCore/config.yml`:
 # Players can change their personal language with /language <code>.
 default-language: en
 
-# JSON metrics endpoint consumed by MetricPirats.
+# Player reputation tracks. Each track is stored separately per player, so
+# multiple factions or other reputation types can be configured at once.
+reputation:
+  # Track used when a quest reward or API call does not specify a track id.
+  default-track: default
+  tracks:
+    default:
+      # Name shown in menus and messages; & color codes are supported.
+      display-name: "Reputation"
+      min: -1500
+      max: 1500
+      default: 0
+    # Add more tracks for factions, cities, guilds, and so on, for example:
+    # merchants:
+    #   display-name: "Merchants"
+    #   min: -1000
+    #   max: 1000
+    #   default: 0
+
+# JSON metrics endpoint consumed by PMetric.
 # Keep the host on 127.0.0.1 unless remote access is explicitly required.
 metrics:
   enabled: true
@@ -62,6 +82,8 @@ metrics:
 ```
 
 `default-language` is used for console messages, for players who have not chosen a personal language, and as a fallback between the player's language and English. It is read once when MCore is enabled; changing it requires a server restart. If the configured language is not available, MCore logs a warning and falls back to `en`, then to the first available language.
+
+Reputation tracks are read from the `reputation` section once when MCore is enabled; changing them requires a server restart. `reputation.default-track` selects the track used when a quest reward or API call omits the track id. Each track has `display-name`, `min`, `max` and `default`; values outside bounds are clamped and missing records use `default`. If the section is absent, the built-in `default` track with the range `-1500..1500` is used. The legacy single-counter table `mcore_player_reputation` is migrated automatically into the default track on startup.
 
 ### Metrics endpoint
 
@@ -142,6 +164,12 @@ core.database().query("SELECT id FROM example", statement -> {
 PluginMessages messages = core.localization().forPlugin("example", getConfig());
 messages.send(player, "no-permission");
 String language = core.localization().languageOf(player);
+
+// Player reputation tracks (bounds and default values are configured in config.yml)
+int reputation = core.reputation().get(player.getUniqueId());
+int updated = core.reputation().add(player.getUniqueId(), 10);
+int merchants = core.reputation().add(player.getUniqueId(), "merchants", 5);
+var track = core.reputation().resolveTrack("merchants");
 
 // Optional cross-plugin API, for example QDnpc publishing a read-only quest journal:
 interface ExampleApi {

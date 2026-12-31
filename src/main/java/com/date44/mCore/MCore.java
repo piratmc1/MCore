@@ -35,6 +35,7 @@ public final class MCore extends JavaPlugin {
     private final Metrics metrics = new Metrics();
     private Database database;
     private Localization localization;
+    private Reputation reputation;
     private MetricsServer metricsServer;
 
     @Override
@@ -44,6 +45,7 @@ public final class MCore extends JavaPlugin {
         try {
             database = new Database(new File(getDataFolder(), DATABASE_FILE_NAME));
             localization = new Localization(this, database);
+            reputation = new Reputation(database, getConfig(), getLogger());
             registerLanguageCommand();
             registerMetricsGauges();
             startMetricsServer();
@@ -111,6 +113,7 @@ public final class MCore extends JavaPlugin {
         }
         metrics.clear(this);
         services.clear();
+        reputation = null;
         localization = null;
         Database currentDatabase = database;
         database = null;
@@ -143,6 +146,13 @@ public final class MCore extends JavaPlugin {
             throw new IllegalStateException("MCore localization is unavailable");
         }
         return localization;
+    }
+
+    public Reputation reputation() {
+        if (reputation == null) {
+            throw new IllegalStateException("MCore reputation is unavailable");
+        }
+        return reputation;
     }
 
     /**
