@@ -24,13 +24,18 @@ import java.util.logging.Level;
 public final class MCore extends JavaPlugin {
     private static final String DATABASE_FILE_NAME = "mcore.db";
     private static final String SQLITE_JDBC_PREFIX = "jdbc:sqlite:";
+    private static final String DEFAULT_METRICS_HOST = "127.0.0.1";
+    private static final int DEFAULT_METRICS_PORT = 8765;
+    private static final long DEFAULT_METRICS_INTERVAL_TICKS = 20L;
 
     private static MCore instance;
 
     private final Permissions permissions = new Permissions();
     private final Services services = new Services();
+    private final Metrics metrics = new Metrics();
     private Database database;
     private Localization localization;
+    private MetricsServer metricsServer;
 
     @Override
     public void onEnable() {
@@ -40,6 +45,8 @@ public final class MCore extends JavaPlugin {
             database = new Database(new File(getDataFolder(), DATABASE_FILE_NAME));
             localization = new Localization(this, database);
             registerLanguageCommand();
+            registerMetricsGauges();
+            startMetricsServer();
             getLogger().info("MCore enabled.");
         } catch (SQLException exception) {
             getLogger().log(
@@ -47,6 +54,41 @@ public final class MCore extends JavaPlugin {
                     "Could not initialize MCore storage or localization",
                     exception);
             Bukkit.getPluginManager().disablePlugin(this);
+        }
+    }
+
+    private void registerMetricsGauges() {
+        metrics.registerGauge(
+                this,
+                "database.size_bytes",
+                () -> new File(getDataFolder(), DATABASE_FILE_NAME).length());
+        metrics.registerGauge(
+                this,
+                "languages.loaded",
+                () -> localization == null ? 0 : localization.languages().size());
+    }
+
+    private void startMetricsServer() {
+        if (!getConfig().getBoolean("metrics.enabled", true)) {
+            return;
+        }
+        String host = getConfig().getString("metrics.host", DEFAULT_METRICS_HOST);
+        if (host == null || host.isBlank()) {
+            host = DEFAULT_METRICS_HOST;
+        }
+        int port = getConfig().getInt("metrics.port", DEFAULT_METRICS_PORT);
+        String token = getConfig().getString("metrics.token", "");
+        long interval = getConfig().getLong(
+                "metrics.snapshot-interval-ticks",
+                DEFAULT_METRICS_INTERVAL_TICKS);
+        metricsServer = new MetricsServer(
+                this,
+                host.trim(),
+                port,
+                token == null ? "" : token,
+                interval);
+        if (!metricsServer.start()) {
+            metricsServer = null;
         }
     }
 
@@ -63,6 +105,11 @@ public final class MCore extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (metricsServer != null) {
+            metricsServer.stop();
+            metricsServer = null;
+        }
+        metrics.clear(this);
         services.clear();
         localization = null;
         Database currentDatabase = database;
@@ -104,6 +151,14 @@ public final class MCore extends JavaPlugin {
      */
     public Services services() {
         return services;
+    }
+
+    /**
+     * Returns the shared metrics registry used by plugins to report counters
+     * and gauges through the metrics HTTP endpoint.
+     */
+    public Metrics metrics() {
+        return metrics;
     }
 
     public static final class Permissions {

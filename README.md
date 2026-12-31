@@ -1,6 +1,6 @@
 # MCore
 
-**MCore** is the shared core plugin for PiratMC plugins, providing a common SQLite database, permission management, shared localization, an optional service registry, and bundled runtime libraries.
+**MCore** is the shared core plugin for PiratMC plugins, providing a common SQLite database, permission management, shared localization, an optional service registry, a plugin metrics registry with an HTTP metrics endpoint, and bundled runtime libraries.
 
 MCore also provides JDA 5.3.2 and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.0) to dependent plugins. These libraries and their runtime dependencies are bundled in the MCore JAR; plugins that use them should declare MCore as a hard dependency and use the libraries as compile-only dependencies.
 
@@ -11,6 +11,8 @@ MCore also provides JDA 5.3.2 and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.
 - **Permission Management** — Registers permission nodes and checks player permissions.
 - **Plugin Service Registry** — Optional cross-plugin APIs can be registered by contract type and looked up without a hard dependency between plugins.
 - **Shared Localization** — One set of translation files in `plugins/MCore/lang/` serves every PiratMC plugin. Each player can choose a personal language with `/language`.
+- **Plugin Metrics** — A thread-safe `core.metrics()` registry for counters and gauges contributed by PiratMC plugins.
+- **HTTP Metrics Endpoint** — A built-in JSON endpoint (`GET /metrics`) on `127.0.0.1:8765` with optional bearer-token authentication, used by the `MetricPirats` aggregator and dashboards.
 - **Bundled Libraries** — Includes `sqlite-jdbc` 3.47.1.0, JDA 5.3.2, and PacketEvents 2.15.1 (with `adventure-nbt` 5.2.0) in the shadow JAR.
 
 ## Requirements
@@ -45,9 +47,59 @@ On first start MCore creates `plugins/MCore/config.yml`:
 # Available languages are listed in plugins/MCore/lang/<code>.yml.
 # Players can change their personal language with /language <code>.
 default-language: en
+
+# JSON metrics endpoint consumed by MetricPirats.
+# Keep the host on 127.0.0.1 unless remote access is explicitly required.
+metrics:
+  enabled: true
+  host: 127.0.0.1
+  port: 8765
+  # Optional shared secret. When set, clients must send
+  # "Authorization: Bearer <token>" or "X-Metrics-Token: <token>".
+  token: ""
+  # How often the server snapshot is rebuilt, in ticks (20 ticks = 1 second).
+  snapshot-interval-ticks: 20
 ```
 
 `default-language` is used for console messages, for players who have not chosen a personal language, and as a fallback between the player's language and English. It is read once when MCore is enabled; changing it requires a server restart. If the configured language is not available, MCore logs a warning and falls back to `en`, then to the first available language.
+
+### Metrics endpoint
+
+When `metrics.enabled` is `true`, MCore starts a small HTTP server on `metrics.host:metrics.port` (default `127.0.0.1:8765`):
+
+| Request | Response |
+|---|---|
+| `GET /metrics` | Cached JSON snapshot (`schema: 1`) with server TPS/MSPT, memory, JVM process stats, worlds, and every installed plugin with its counters and gauges. |
+| `GET /health` | `{"status":"ok"}`. |
+
+If `metrics.token` is set, clients must provide it via `Authorization: Bearer <token>`, `X-Metrics-Token: <token>`, or `?token=<token>`; otherwise `401` is returned. The snapshot is rebuilt on the server main thread every `metrics.snapshot-interval-ticks` ticks (20 ticks = 1 second by default), and HTTP requests are served from the cached snapshot. The endpoint has no TLS; keep it on localhost or behind a reverse proxy.
+
+All settings are read once on enable; changing them requires a server restart. Old config files without the `metrics` section use the defaults above.
+
+Example:
+
+```bash
+curl -s http://127.0.0.1:8765/metrics
+```
+
+Built-in MCore metrics: counters `http.requests`, `http.requests_rejected`, `http.errors`, `language.changes`; gauges `database.size_bytes`, `languages.loaded`. RPGuard, SMClass, CMobs, QDnpc and DMChat report their own counters, gauges and error counters through the same registry; each plugin clears its metrics in `onDisable`.
+
+## Metrics API
+
+```java
+// Counters
+core.metrics().increment(this, "homes.created");
+core.metrics().add(this, "explosion.blocks_protected", blocks);
+
+// Direct gauge value
+core.metrics().setGauge(this, "queue.size", queue.size());
+
+// Dynamic gauge, evaluated on the server main thread when a snapshot is built
+core.metrics().registerGauge(this, "players.with_class", () -> countOnlineWithClass());
+
+// In onDisable: removes all counters, gauges and gauge suppliers of this plugin
+core.metrics().clear(this);
+```
 
 Translations are stored in `plugins/MCore/lang/<code>.yml`. MCore ships `lang/en.yml` and `lang/ru.yml` (copied to `plugins/MCore/lang/` if missing); additional `lang/<code>.yml` files are loaded automatically on startup. Every file is shared by all PiratMC plugins and uses one section per plugin namespace; top-level `name` is the display name for `/language list`:
 
@@ -114,6 +166,7 @@ Detailed documentation has not been published yet. It is planned to be published
 - Plugin API version: `26.3`
 - Storage: SQLite (`plugins/MCore/mcore.db`)
 - Localization: shared language files `plugins/MCore/lang/<code>.yml`
+- Metrics: built-in JSON HTTP endpoint `GET /metrics` (default `127.0.0.1:8765`) and `core.metrics()` API
 - Bundled runtime libraries: `sqlite-jdbc` 3.47.1.0, JDA 5.3.2, PacketEvents 2.15.1 (`adventure-nbt` 5.2.0)
 - Developed primarily for the Minecraft and Paper version used by the PiratMC server. Compatibility with other versions is not guaranteed.
 

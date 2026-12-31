@@ -2,3 +2,15 @@
 # Available languages are listed in plugins/MCore/lang/<code>.yml.
 # Players can change their personal language with /language <code>.
 default-language: en
+
+# JSON metrics endpoint consumed by MetricPirats.
+# Keep the host on 127.0.0.1 unless remote access is explicitly required.
+metrics:
+  enabled: true
+  host: 127.0.0.1
+  port: 8765
+  # Optional shared secret. When set, clients must send
+  # "Authorization: Bearer <token>" or "X-Metrics-Token: <token>".
+  token: ""
+  # How often the server snapshot is rebuilt, in ticks (20 ticks = 1 second).
+  snapshot-interval-ticks: 20

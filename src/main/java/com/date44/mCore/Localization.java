@@ -60,6 +60,7 @@ public final class Localization {
             ON CONFLICT(player_uuid) DO UPDATE SET language = excluded.language
             """;
 
+    private final MCore plugin;
     private final MCore.Database database;
     private final Logger logger;
     private final Map<String, YamlConfiguration> translations = new HashMap<>();
@@ -67,6 +68,7 @@ public final class Localization {
     private final String defaultLanguage;
 
     public Localization(MCore plugin, MCore.Database database) throws SQLException {
+        this.plugin = plugin;
         this.database = database;
         this.logger = plugin.getLogger();
         File languageDirectory = new File(plugin.getDataFolder(), LANGUAGE_DIRECTORY_NAME);
@@ -127,6 +129,7 @@ public final class Localization {
             statement.setString(2, normalized);
         });
         playerLanguages.put(playerId, normalized);
+        plugin.metrics().increment(plugin, "language.changes");
     }
 
     public Component prefix(CommandSender receiver, String namespace) {
